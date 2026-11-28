@@ -10,6 +10,7 @@ public static class AtmosphereSetup
         atmosphere.game = game; game.atmosphere = atmosphere;
         var city = Object.FindFirstObjectByType<CityBackdrop>();
         var art = city.art;
+        RunAnimationSetup.Import(art);
         art.nightSkyMaterial = Material("SkyAtmosphere", 1, 0);
         art.nightCityMaterial = Material("CityAtmosphere", 0, 1);
         art.nightPropMaterial = Material("PropAtmosphere", 0, 0);

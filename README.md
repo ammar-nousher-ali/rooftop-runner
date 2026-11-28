@@ -56,7 +56,7 @@ The updated scene is the same `RooftopRunner.unity`; open it after Unity finishe
 
 `Assets/RooftopRunner/Art/Sunset/SunsetArt.asset` holds the sky, city texture and individual sprite regions from the sheets. `RunnerAnimator` selects poses using grounded state, charge and vertical velocity. `RooftopDress` adds non-colliding props and facade modules, while `CityBackdrop` handles the three scenery layers.
 
-Source sheets are retained. `runner-clean.png` is the character sheet used in-game; `runner.png` is the first source version. Texture CPU readability is disabled after import to avoid retaining extra runtime copies. Image generation prompts and production limitations are documented in `ART_DIRECTION.md`.
+The jump poses use `runner-clean.png`. Grounded running uses the v3 leg sheet and rig artwork. Texture CPU readability is disabled after import to avoid retaining extra runtime copies. Image generation prompts and production limitations are documented in `ART_DIRECTION.md`.
 
 ## Updated launcher icon
 
@@ -89,3 +89,9 @@ The project now uses your supplied Running.mp3 for grounded running and JumpGrun
 Each run begins at sunset. The atmosphere smoothly transitions after 100 m, reaches dusk at 450 m and full night at 800 m, then stays at night. Buildings and sky cool and darken while existing painted amber windows brighten. The runner, UI and rooftop edge markers retain their contrast. No music or gameplay difficulty changes are introduced.
 
 Select the GameController object and adjust CityAtmosphere's Sunset Until Distance and Full Night Distance in the Inspector. Pausing/game over holds the current atmosphere; restarting or returning Home resets it. Shared materials keep newly generated buildings synchronized without per-building light objects or image copies. Window glow is a color treatment of painted warm pixels, not dynamic lighting or bloom. Build a fresh Android APK to include this update.
+
+## Smoother running animation
+
+Added an eight-frame run sheet with reviewed alignment. The cycle follows movement speed (default 3.2 world units per full stride) instead of a fixed frame rate. Charging keeps the legs moving with a small eased crouch; landing applies brief compression without stopping the cycle. Resetting a run resets its animation phase. Adjust Stride Length, Standing Height and Charge Crouch on RunnerAnimator. No camera or physics changes were made. A fresh APK is needed to see this update on Android.
+
+Latest complete APK (28 November 2026): `Builds/Android/RooftopRunner-v0.3.0-Latest.apk`, approximately 48 MiB. Includes the latest arm animation, running/jump audio, haptics, sunset-to-night transition and Home button layout fix.

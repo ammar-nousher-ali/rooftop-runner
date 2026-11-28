@@ -15,8 +15,8 @@ public static class HomeScreenSetup
         EditorSceneManager.OpenScene(Scene);
         AddToScene(Object.FindFirstObjectByType<RunnerUI>());
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
-        PlayerSettings.bundleVersion = "0.3.0";
-        PlayerSettings.Android.bundleVersionCode = 5;
+        PlayerSettings.bundleVersion = "0.3.1";
+        PlayerSettings.Android.bundleVersionCode = 6;
         AssetDatabase.SaveAssets();
         Debug.Log("ROOFTOP_HOME_INSTALLED");
     }

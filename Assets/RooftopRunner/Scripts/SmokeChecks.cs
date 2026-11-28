@@ -98,6 +98,17 @@ namespace RooftopRunner
             Check(!game.runner.Charging && feedback.JumpCount == 1, "Airborne input does not play another grunt");
             game.StartRun(); yield return new WaitForSeconds(0.2f);
             game.BeginCharge(); yield return new WaitForSeconds(.08f);
+            Check(animation.art.RunFrames.Length == 8, "Eight-frame running cycle loaded");
+            float phaseBeforeCharge = animation.RunPhase;
+            int frameBeforeCharge = animation.CurrentRunFrame;
+            yield return new WaitForSeconds(.09f);
+            Check(animation.CurrentRunFrame != frameBeforeCharge, "Legs keep cycling while charging");
+            float phaseBeforeSpeed = animation.RunPhase;
+            float originalSpeed = game.runner.speed;
+            game.runner.speed *= .5f;
+            yield return new WaitForSeconds(.05f);
+            Check(animation.RunPhase != phaseBeforeSpeed, "Run phase responds to movement");
+            game.runner.speed = originalSpeed;
             float lowPitch = feedback.ChargePitch;
             Check(feedback.ChargePlaying, "Charge tone starts while held");
             yield return new WaitForSeconds(game.runner.chargeSeconds + 0.15f);

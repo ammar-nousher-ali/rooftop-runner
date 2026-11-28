@@ -98,3 +98,15 @@ Imported the two supplied MP3s and assigned them in the saved scene. Unity suite
 Unity suite passed with new checks for sunset reset, halfway dusk, full night at 800 m, pause holding the transition, and Home reset. Existing sound, jump, menu bounds, missed-gap game over, restart, 2.5 km generation and 300 m traversal checks passed. Inspected rendered dusk and night screenshots: cloud detail, painted glowing windows, player, UI and roof edges remain visible. Evidence: Validation/atmosphere-results.txt, atmosphere-dusk.png and atmosphere-night.png. Screenshots use frozen player positions to inspect distant route sections; they are not landing tests.
 
 No new APK built. Android shader compilation, device appearance at low brightness, performance, and a full physical-phone night run remain manual checks. The shader is referenced through saved materials in SunsetArt so builds include it.
+
+## Running animation — 3 November 2026
+
+Verified eight-frame import and alpha transparency, cycle advancement during charge, phase advancement after a speed change, and successful full regression suite (sound, jump, 300 m traversal, route geometry, menus, game over and atmosphere). Inspected the in-game rendered character size and alignment. Evidence: Validation/smooth-run-results.txt and smooth-run-gameplay.png. Generated art and prompt notes: Assets/RooftopRunner/Art/Sunset/RUN_ANIMATION_NOTES.md. Phone frame pacing and subjective animation smoothness remain unverified; no APK built in this update.
+
+## Arm and hand refinement — 28 November 2026
+
+Updated run-sheet reference to runner-run-v3.png, preserving v2 and the existing pivots/timing. Inspected all eight revised poses and the in-game render. Import transparency check and full Unity smoke suite passed, including eight frames, charging leg movement, takeoff sound, game-over handling, menus and atmosphere. Evidence: Validation/arm-refinement-results.txt and arm-refinement-gameplay.png. These checks do not measure perceived hand smoothness; physical-phone review remains. No APK built.
+
+## Complete Android build — 28 November 2026
+
+Built Builds/Android/RooftopRunner-v0.3.0-Latest.apk with all current changes, including v3 arm artwork, user running/jump sounds, haptics, night atmosphere and menu layout fix. Unity succeeded with zero errors and one warning. Verified APK signature using apksigner; aapt confirmed version 0.3.0/code 5, ARM64, minimum API 26, target API 36 and VIBRATE permission. File is approximately 48 MiB. Earlier notes saying these updates have no APK are superseded by this build. Physical-device installation and play testing remain manual.

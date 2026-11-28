@@ -93,6 +93,7 @@ namespace RooftopRunner
         public void ResetRunner(Vector2 position)
         {
             Active = false; CancelCharge(); Grounded = false; MissedRoof = false;
+            GetComponent<RunnerAnimator>()?.ResetCycle();
             body.simulated = true; body.position = position; body.linearVelocity = Vector2.zero;
             transform.position = position;
         }
