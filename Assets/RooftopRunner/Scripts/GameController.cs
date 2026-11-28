@@ -15,10 +15,15 @@ namespace RooftopRunner
         public RunState State { get; private set; }
         public int Distance { get; private set; }
         public int Best { get; private set; }
+        public int Coins { get; private set; }
+        public int TotalCoins { get; private set; }
+        const string CoinsKey = "RooftopRunner.TotalCoins";
+        bool coinsPendingSave;
         const string BestKey = "RooftopRunner.BestDistance";
         void Start()
         {
             Application.targetFrameRate = 60;
+            TotalCoins = Mathf.Max(0, PlayerPrefs.GetInt(CoinsKey, 0));
             Best = PlayerPrefs.GetInt(BestKey, 0);
             Prepare(); State = RunState.Start; ui.Refresh();
         }
@@ -27,7 +32,8 @@ namespace RooftopRunner
             if (feedback) feedback.ResetRun();
             if (atmosphere) atmosphere.ResetSunset();
             Time.timeScale = 1;
-            Distance = 0; rooftops.ResetRoute();
+            Coins = 0;
+            Distance = 0; rooftops.ResetRoute(this);
             runner.ResetRunner(new Vector2(0, 0.8f)); runner.Freeze(); followCamera.Snap();
         }
         public void StartRun()
@@ -37,7 +43,7 @@ namespace RooftopRunner
         }
         public void ReturnHome()
         {
-            SaveBest(); Prepare(); State = RunState.Start; ui.Refresh();
+            SaveProgress(); Prepare(); State = RunState.Start; ui.Refresh();
         }
         void Update()
         {
@@ -56,13 +62,23 @@ namespace RooftopRunner
             Distance = Mathf.Max(Distance, Mathf.FloorToInt(runner.transform.position.x));
             if (runner.MissedRoof || runner.transform.position.y < fallHeight) EndRun();
         }
+        public bool TryCollectCoin()
+        {
+            if (State != RunState.Running || !runner.Active || runner.MissedRoof) return false;
+            if (Coins < int.MaxValue) Coins++;
+            if (TotalCoins < int.MaxValue) TotalCoins++;
+            PlayerPrefs.SetInt(CoinsKey, TotalCoins);
+            coinsPendingSave = true;
+            if (feedback) feedback.PlayCoinPickup();
+            return true;
+        }
         public void BeginCharge() { if (State == RunState.Running) runner.BeginCharge(); }
         public void ReleaseCharge() { if (State == RunState.Running) runner.ReleaseCharge(); }
         public void CancelCharge() { if (runner) runner.CancelCharge(); }
         public void Pause()
         {
             if (State != RunState.Running) return;
-            CancelCharge(); if (feedback) feedback.StopAudio(); SaveBest(); State = RunState.Paused; Time.timeScale = 0; ui.Refresh();
+            CancelCharge(); if (feedback) feedback.StopAudio(); SaveProgress(); State = RunState.Paused; Time.timeScale = 0; ui.Refresh();
         }
         public void Resume()
         {
@@ -71,17 +87,23 @@ namespace RooftopRunner
         }
         void EndRun()
         {
-            SaveBest(); runner.Freeze(); State = RunState.GameOver; ui.Refresh();
+            SaveProgress(); runner.Freeze(); State = RunState.GameOver; ui.Refresh();
             if (feedback) feedback.Fail();
         }
-        void SaveBest()
+        void SaveProgress()
         {
-            if (Distance <= Best) return;
-            Best = Distance; PlayerPrefs.SetInt(BestKey, Best); PlayerPrefs.Save();
+            if (Distance > Best)
+            {
+                Best = Distance;
+                PlayerPrefs.SetInt(BestKey, Best);
+            }
+            else if (!coinsPendingSave) return;
+            PlayerPrefs.Save();
+            coinsPendingSave = false;
         }
         void OnApplicationPause(bool paused) { if (paused) Pause(); }
         void OnApplicationFocus(bool focused) { if (!focused) Pause(); }
-        void OnApplicationQuit() { SaveBest(); }
+        void OnApplicationQuit() { SaveProgress(); }
         void OnDestroy() { Time.timeScale = 1; }
     }
 }

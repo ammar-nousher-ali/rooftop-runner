@@ -15,12 +15,19 @@ namespace RooftopRunner
         public RectTransform safeArea;
         Rect lastSafe;
         int lastWidth, lastHeight;
+        int displayedBest = -1, displayedCoins = -1;
         void Start() { ApplySafeArea(); }
         void Update()
         {
             if (Screen.safeArea != lastSafe || Screen.width != lastWidth || Screen.height != lastHeight) ApplySafeArea();
             distanceText.text = game.Distance.ToString() + " <size=20>m</size>";
-            bestText.text = "BEST\n" + Mathf.Max(game.Best, game.Distance) + " m";
+            int best = Mathf.Max(game.Best, game.Distance);
+            if (displayedCoins != game.Coins || displayedBest != best)
+            {
+                displayedBest = best;
+                displayedCoins = game.Coins;
+                bestText.text = $"BEST   {best} m\nCOINS   {displayedCoins}";
+            }
             chargeFill.fillAmount = game.runner.Charge;
             chargeFill.color = Color.Lerp(new Color(1, 0.55f, 0.18f), new Color(1, 0.86f, 0.37f), game.runner.Charge);
         }
@@ -81,7 +88,7 @@ namespace RooftopRunner
             else if (game.State == GameController.RunState.GameOver)
             {
                 title.text = "GAME OVER";
-                subtitle.text = "You fell between the rooftops!\n\nDISTANCE  /  " + game.Distance + " m\nBEST  /  " + game.Best + " m";
+                subtitle.text = $"You fell between the rooftops!\n\nDISTANCE  /  {game.Distance} m     COINS  /  {game.Coins}\nBEST  /  {game.Best} m";
                 primaryLabel.text = "TRY AGAIN"; primaryButton.onClick.AddListener(game.StartRun);
             }
         }

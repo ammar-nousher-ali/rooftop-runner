@@ -12,6 +12,9 @@ namespace RooftopRunner
         int oldBest;
         bool hadBest, hadSound, hadHaptics;
         int oldSound, oldHaptics;
+        const string CoinPreference = "RooftopRunner.TotalCoins";
+        bool capturedCoinPreference, hadCoinPreference;
+        int oldTotalCoins;
         public static void Run()
         {
             SessionState.SetBool(Flag, true);
@@ -39,6 +42,9 @@ namespace RooftopRunner
         }
         IEnumerator Start()
         {
+            hadCoinPreference = PlayerPrefs.HasKey(CoinPreference);
+            oldTotalCoins = PlayerPrefs.GetInt(CoinPreference, 0);
+            capturedCoinPreference = true;
             hadBest = PlayerPrefs.HasKey("RooftopRunner.BestDistance"); oldBest = PlayerPrefs.GetInt("RooftopRunner.BestDistance", 0);
             hadSound = PlayerPrefs.HasKey("RooftopRunner.Sound"); oldSound = PlayerPrefs.GetInt("RooftopRunner.Sound", 1);
             hadHaptics = PlayerPrefs.HasKey("RooftopRunner.Haptics"); oldHaptics = PlayerPrefs.GetInt("RooftopRunner.Haptics", 1);
@@ -46,6 +52,8 @@ namespace RooftopRunner
             var game = FindFirstObjectByType<GameController>();
             Check(game && game.State == GameController.RunState.Start, "Start screen");
             Check(game.ui.home && game.ui.home.gameObject.activeSelf && !game.ui.safeArea.gameObject.activeSelf, "Home visible and gameplay HUD hidden");
+            Check(game.TotalCoins == Mathf.Max(0, oldTotalCoins) && game.Coins == 0 && !game.TryCollectCoin(),
+                "Home loads the local coin balance and blocks pickups");
             var home = game.ui.home;
             var feedback = game.feedback;
             Check(feedback && feedback.running && feedback.jumpGrunt && feedback.landing && feedback.charge, "All sound clips assigned");
@@ -133,6 +141,7 @@ namespace RooftopRunner
             game.runner.GetComponent<Rigidbody2D>().position = new Vector2(25, -10);
             yield return null; yield return null;
             Check(game.State == GameController.RunState.GameOver, "Falling ends run");
+            Check(!game.TryCollectCoin(), "Game over blocks coin pickups");
             int failures = feedback.FailureCount;
             yield return null; yield return null;
             Check(failures > 0 && failures == feedback.FailureCount && !feedback.ChargePlaying, "Failure feedback fires once and stops charge audio");
@@ -159,6 +168,7 @@ namespace RooftopRunner
             game.rooftops.enabled = true;
             game.ui.primaryButton.onClick.Invoke(); yield return new WaitForSeconds(0.2f);
             Check(game.State == GameController.RunState.Running && game.runner.Grounded && !game.ui.overlay.activeSelf, "TRY AGAIN after a wall miss resets the runner and hides GAME OVER");
+            yield return CheckCoinPickups(game);
             // Audit actual generated roof geometry over a long route, including recycling.
             game.runner.Active = false;
             game.runner.GetComponent<Rigidbody2D>().simulated = false;
@@ -184,10 +194,15 @@ namespace RooftopRunner
             game.StartRun();
             Time.timeScale = 5;
             float deadline = Time.time + 75;
-            int jumps = 0; bool actionCaptured = false;
+            int jumps = 0;
+            int lastCoinCount = game.Coins;
+            bool collectedInFlight = false;
+            bool actionCaptured = false;
             while (game.Distance < 300 && Time.time < deadline && game.State == GameController.RunState.Running)
             {
                 yield return new WaitForFixedUpdate();
+                if (!game.runner.Grounded && game.Coins > lastCoinCount) collectedInFlight = true;
+                lastCoinCount = game.Coins;
                 if (!actionCaptured && game.Distance > 15 && !game.runner.Grounded && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 {
                     yield return Capture(game, "/tmp/rooftop-sunset-action.png"); actionCaptured = true;
@@ -207,6 +222,7 @@ namespace RooftopRunner
                 }
             }
             Check(game.Distance >= 300 && jumps >= 10, "Physics-driven runner traverses 300 m with at least ten charged jumps");
+            Check(collectedInFlight, "An airborne runner reaches a generated jump-path coin during normal traversal");
             Check(feedback.LandingCount >= 10, "Repeated real jumps emit landing feedback");
             game.StartRun(); game.runner.Freeze();
             Check(game.atmosphere && game.atmosphere.NightAmount == 0, "Restart resets atmosphere to sunset");
@@ -227,6 +243,35 @@ namespace RooftopRunner
             Check(game.atmosphere.NightAmount == 0, "Home resets atmosphere");
             game.StartRun(); game.runner.Freeze(); RestoreBest();
             Debug.Log("ROOFTOP_SMOKE_OK"); EditorApplication.Exit(0);
+        }
+        IEnumerator CheckCoinPickups(GameController game)
+        {
+            game.StartRun();
+            int previousTotal = game.TotalCoins;
+            CoinPickup first = null;
+            foreach (var coin in game.rooftops.GetComponentsInChildren<CoinPickup>())
+            {
+                if (coin.transform.position.x <= 0) continue;
+                if (!first || coin.transform.position.x < first.transform.position.x) first = coin;
+            }
+            Check(first && first.GetComponent<CircleCollider2D>().isTrigger, "Generated first coin has a non-blocking pickup trigger");
+
+            float deadline = Time.time + 2f;
+            while (first.gameObject.activeSelf && Time.time < deadline)
+                yield return new WaitForFixedUpdate();
+            Check(!first.gameObject.activeSelf && game.Coins == 1 && game.runner.Grounded,
+                "Running through the first coin collects it without jumping");
+            yield return new WaitForFixedUpdate();
+            Check(game.Coins == 1, "The same pickup cannot award a second coin");
+
+            game.Pause();
+            int expectedTotal = previousTotal < int.MaxValue ? previousTotal + 1 : previousTotal;
+            Check(!game.TryCollectCoin() && game.Coins == 1 && game.TotalCoins == expectedTotal &&
+                PlayerPrefs.GetInt(CoinPreference, -1) == expectedTotal, "Pause banks the collected coin and blocks further pickups");
+            game.StartRun();
+            Check(game.Coins == 0 && game.TotalCoins == expectedTotal, "Restart clears the run count and keeps the wallet");
+            // Let deferred destruction of the old roofs finish before the geometry audit.
+            yield return null;
         }
         IEnumerator Capture(GameController game, string path, int width = 1280, int height = 720, bool checkMenu = false)
         {
@@ -267,6 +312,20 @@ namespace RooftopRunner
             if (hadBest) PlayerPrefs.SetInt("RooftopRunner.BestDistance", oldBest); else PlayerPrefs.DeleteKey("RooftopRunner.BestDistance");
             if (hadSound) PlayerPrefs.SetInt("RooftopRunner.Sound", oldSound); else PlayerPrefs.DeleteKey("RooftopRunner.Sound");
             if (hadHaptics) PlayerPrefs.SetInt("RooftopRunner.Haptics", oldHaptics); else PlayerPrefs.DeleteKey("RooftopRunner.Haptics");
+            RestoreCoinPreference();
+            PlayerPrefs.Save();
+        }
+        void RestoreCoinPreference()
+        {
+            if (!capturedCoinPreference) return;
+            if (hadCoinPreference) PlayerPrefs.SetInt(CoinPreference, oldTotalCoins);
+            else PlayerPrefs.DeleteKey(CoinPreference);
+            capturedCoinPreference = false;
+        }
+        void OnDestroy()
+        {
+            if (!capturedCoinPreference) return;
+            RestoreCoinPreference();
             PlayerPrefs.Save();
         }
     }

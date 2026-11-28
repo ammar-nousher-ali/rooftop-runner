@@ -2973,6 +2973,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RooftopRunner.RunFeedback
   game: {fileID: 1065426388}
   running: {fileID: 8300000, guid: 55b27ab4d26ce4d7c8f57f8a62c18b64, type: 3}
+  coinPickup: {fileID: 8300000, guid: beae9c95508447bc829d8fd94c6ebcb7, type: 3}
   jumpGrunt: {fileID: 8300000, guid: 0c89a7c4a57cf41cd8a039560e4c5db5, type: 3}
   landing: {fileID: 8300000, guid: 468fb85d3410a4a34874993d844ed9dc, type: 3}
   charge: {fileID: 8300000, guid: bf49a5eb9b41b4619af69dbe79df3686, type: 3}

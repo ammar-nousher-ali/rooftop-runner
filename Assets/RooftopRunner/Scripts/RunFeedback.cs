@@ -7,7 +7,7 @@ namespace RooftopRunner
     {
         public GameController game;
         public AudioClip running, jumpGrunt;
-        public AudioClip landing, charge;
+        public AudioClip landing, charge, coinPickup;
         [Range(0, 1)] public float effectsVolume = .7f;
         [Range(0, 1)] public float chargeVolume = .22f;
         [Range(0, 1)] public float runningVolume = .45f;
@@ -72,6 +72,10 @@ namespace RooftopRunner
                 if (SoundEnabled) effects.PlayOneShot(landing, effectsVolume);
             }
             touchedRoof = true; airborne = 0;
+        }
+        public void PlayCoinPickup()
+        {
+            if (coinPickup && SoundEnabled) effects.PlayOneShot(coinPickup, effectsVolume);
         }
         public void ResetRun()
         { StopAudio(); touchedRoof = false; airborne = 0; }

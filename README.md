@@ -95,3 +95,7 @@ Select the GameController object and adjust CityAtmosphere's Sunset Until Distan
 Added an eight-frame run sheet with reviewed alignment. The cycle follows movement speed (default 3.2 world units per full stride) instead of a fixed frame rate. Charging keeps the legs moving with a small eased crouch; landing applies brief compression without stopping the cycle. Resetting a run resets its animation phase. Adjust Stride Length, Standing Height and Charge Crouch on RunnerAnimator. No camera or physics changes were made. A fresh APK is needed to see this update on Android.
 
 Latest complete APK (28 November 2026): `Builds/Android/RooftopRunner-v0.3.0-Latest.apk`, approximately 48 MiB. Includes the latest arm animation, running/jump audio, haptics, sunset-to-night transition and Home button layout fix.
+
+## Coin collecting (0.4.0)
+
+Run through gold coins on roofs or collect a coin trail in a charged jump across a gap. Each pickup adds one coin to the current run and lifetime total. The HUD and game-over screen show run coins. Home shows the lifetime total saved on this device. Pausing or ending the run saves progress. The Sound Effects setting controls the pickup ping. Adjust Coin Spacing and Jump Trail Interval on the rooftop generator.

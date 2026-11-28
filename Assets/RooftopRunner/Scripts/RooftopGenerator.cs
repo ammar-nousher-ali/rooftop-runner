@@ -16,14 +16,23 @@ namespace RooftopRunner
         public float highestRoof = 2;
         [Min(30)] public float generateAhead = 65;
         public int seed = 137;
+        [Header("Coin trails")]
+        [Tooltip("Every Nth new roof has a jump trail across its preceding gap. Set to zero for rooftop coins only.")]
+        [Min(0)] public int jumpTrailInterval = 3;
+        [Tooltip("Distance between coins on the same rooftop.")]
+        [Range(.8f, 2.5f)] public float coinSpacing = 2f;
         readonly Queue<GameObject> roofs = new Queue<GameObject>();
+        Sprite coinSprite;
+        GameController game;
         System.Random random;
         float edge, top;
         int roofIndex;
         public int RoofCount => roofs.Count;
         float Range(float a, float b) => Mathf.Lerp(a, b, (float)random.NextDouble());
-        public void ResetRoute()
+        public void ResetRoute(GameController owner = null)
         {
+            game = owner ? owner : FindFirstObjectByType<GameController>();
+            if (!coinSprite) coinSprite = Resources.Load<Sprite>("Coins/SunsetCoin");
             foreach (var roof in roofs) { roof.SetActive(false); Destroy(roof); }
             roofs.Clear(); roofIndex = 0; random = new System.Random(seed); edge = -15; top = 0;
             AddRoof(30, 0, 0); Extend(0);
@@ -61,8 +70,32 @@ namespace RooftopRunner
             roof.transform.localScale = new Vector3(width, depth, 1);
             var dress = roof.GetComponent<RooftopDress>();
             if (dress) dress.Build(width, roofIndex % 3, seed + roofIndex * 17);
+            if (game && coinSprite) PlaceCoins(roof.transform, width, gap, height);
             roofIndex++;
             roofs.Enqueue(roof); edge += gap + width; top = height;
+        }
+        void PlaceCoins(Transform roof, float width, float gap, float height)
+        {
+            const float pickupHeight = .85f;
+            if (roofIndex > 0 && jumpTrailInterval > 0 && (roofIndex - 1) % jumpTrailInterval == 0)
+            {
+                // The route reserves 2.1 units of landing margin. Sample a full jump
+                // launched one unit before the takeoff edge, using the actual runner settings.
+                int count = gap >= 2.1f ? 3 : 1;
+                for (int i = 0; i < count; i++)
+                {
+                    float offset = gap * (i + .5f) / count;
+                    float t = (1f + offset) / runner.speed;
+                    float y = top + runner.maximumJump * t - .5f * runner.gravity * t * t;
+                    CoinPickup.Spawn(game, roof, new Vector2(edge + offset, y + pickupHeight), coinSprite);
+                }
+                return;
+            }
+
+            float spacing = Mathf.Min(coinSpacing, width * .2f);
+            float start = roofIndex == 0 ? 3f : roof.position.x - spacing;
+            for (int i = 0; i < 3; i++)
+                CoinPickup.Spawn(game, roof, new Vector2(start + i * spacing, height + pickupHeight), coinSprite);
         }
     }
 }

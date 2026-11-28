@@ -15,8 +15,8 @@ public static class HomeScreenSetup
         EditorSceneManager.OpenScene(Scene);
         AddToScene(Object.FindFirstObjectByType<RunnerUI>());
         EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
-        PlayerSettings.bundleVersion = "0.3.1";
-        PlayerSettings.Android.bundleVersionCode = 6;
+        PlayerSettings.bundleVersion = "0.4.0";
+        PlayerSettings.Android.bundleVersionCode = 7;
         AssetDatabase.SaveAssets();
         Debug.Log("ROOFTOP_HOME_INSTALLED");
     }
@@ -39,7 +39,7 @@ public static class HomeScreenSetup
         var menu = Rect("Menu", safe, .615f, .10f, .955f, .88f);
         var logo = Rect("Logo", menu, -.04f, .51f, 1.04f, 1).gameObject.AddComponent<Image>();
         logo.sprite = Import("HomeLogo.png"); logo.preserveAspect = true; logo.raycastTarget = false;
-        home.bestLabel = Label("Best", menu, "PERSONAL BEST   /   0 m", 19, 0, .43f, 1, .50f);
+        home.bestLabel = Label("Best", menu, "BEST   0 m     /     TOTAL COINS   0", 19, 0, .43f, 1, .50f);
         home.freeRun = Button("Free Run", menu, "FREE RUN   >", new Color(1,.61f,.12f), 0,.23f,1,.41f, 38);
         home.freeRun.GetComponentInChildren<Text>().color = new Color(.19f,.09f,.05f);
         home.chaseRun = Button("Chase Run", menu, "CHASE RUN", new Color(.08f,.35f,.38f), 0,.04f,1,.20f, 29);

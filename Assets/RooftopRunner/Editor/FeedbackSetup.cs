@@ -9,6 +9,7 @@ public static class FeedbackSetup
         if (!feedback) feedback = game.gameObject.AddComponent<RunFeedback>();
         game.feedback = feedback; feedback.game = game;
         feedback.running = Clip("Running", ".mp3"); feedback.jumpGrunt = Clip("JumpGrunt", ".mp3");
+        feedback.coinPickup = Clip("CoinPickup");
         feedback.landing = Clip("Landing"); feedback.charge = Clip("Charge");
     }
     static AudioClip Clip(string name, string extension = ".wav")

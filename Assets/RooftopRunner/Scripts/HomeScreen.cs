@@ -17,6 +17,7 @@ namespace RooftopRunner
         bool reducedMotion;
         Rect lastSafe;
         Vector2 lastSize;
+        int displayedBest = -1, displayedTotalCoins = -1;
         void Awake()
         {
             chargeMode = Mathf.Clamp(PlayerPrefs.GetInt("RooftopRunner.ChargeMode", 1), 0, 2);
@@ -38,7 +39,12 @@ namespace RooftopRunner
         void Update()
         {
             if (Screen.safeArea != lastSafe || lastSize != new Vector2(Screen.width, Screen.height)) ApplySafeArea();
-            bestLabel.text = "PERSONAL BEST   /   " + game.Best + " m";
+            if (displayedBest != game.Best || displayedTotalCoins != game.TotalCoins)
+            {
+                displayedBest = game.Best;
+                displayedTotalCoins = game.TotalCoins;
+                bestLabel.text = $"BEST   {displayedBest} m     /     TOTAL COINS   {displayedTotalCoins}";
+            }
         }
         void ApplySafeArea()
         {
