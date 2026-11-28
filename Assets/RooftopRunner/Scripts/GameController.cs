@@ -17,12 +17,15 @@ namespace RooftopRunner
         public int Best { get; private set; }
         public int Coins { get; private set; }
         public int TotalCoins { get; private set; }
+        public RoofInventory Roof { get; private set; }
+        public int Wallet => Roof.Balance(TotalCoins);
         const string CoinsKey = "RooftopRunner.TotalCoins";
         bool coinsPendingSave;
         const string BestKey = "RooftopRunner.BestDistance";
         void Start()
         {
             Application.targetFrameRate = 60;
+            Roof = RoofInventory.Load();
             TotalCoins = Mathf.Max(0, PlayerPrefs.GetInt(CoinsKey, 0));
             Best = PlayerPrefs.GetInt(BestKey, 0);
             Prepare(); State = RunState.Start; ui.Refresh();

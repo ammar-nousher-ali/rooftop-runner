@@ -18,6 +18,7 @@ namespace RooftopRunner
         Rect lastSafe;
         Vector2 lastSize;
         int displayedBest = -1, displayedTotalCoins = -1;
+        MyRoof decorator;
         void Awake()
         {
             chargeMode = Mathf.Clamp(PlayerPrefs.GetInt("RooftopRunner.ChargeMode", 1), 0, 2);
@@ -30,20 +31,22 @@ namespace RooftopRunner
             motionSetting.onClick.AddListener(ToggleMotion);
             if (soundSetting) soundSetting.onClick.AddListener(() => { game.feedback.SetSound(!game.feedback.SoundEnabled); RefreshFeedbackLabels(); });
             if (hapticsSetting) hapticsSetting.onClick.AddListener(() => { game.feedback.SetHaptics(!game.feedback.HapticsEnabled); RefreshFeedbackLabels(); });
+            decorator = gameObject.AddComponent<MyRoof>();
+            decorator.Initialize(this);
             ApplySettings(); RefreshFeedbackLabels();
         }
         void OnEnable()
         {
-            settingsPanel.SetActive(false); ApplySafeArea();
+            settingsPanel.SetActive(false); if (decorator) decorator.Close(); ApplySafeArea();
         }
         void Update()
         {
             if (Screen.safeArea != lastSafe || lastSize != new Vector2(Screen.width, Screen.height)) ApplySafeArea();
-            if (displayedBest != game.Best || displayedTotalCoins != game.TotalCoins)
+            if (displayedBest != game.Best || displayedTotalCoins != game.Wallet)
             {
                 displayedBest = game.Best;
-                displayedTotalCoins = game.TotalCoins;
-                bestLabel.text = $"BEST   {displayedBest} m     /     TOTAL COINS   {displayedTotalCoins}";
+                displayedTotalCoins = game.Wallet;
+                bestLabel.text = $"BEST   {displayedBest} m     /     COINS   {displayedTotalCoins}";
             }
         }
         void ApplySafeArea()
@@ -55,6 +58,7 @@ namespace RooftopRunner
         }
         public bool CloseSettingsIfOpen()
         {
+            if (decorator && decorator.IsOpen) { decorator.Close(); return true; }
             if (!settingsPanel.activeSelf) return false;
             CloseSettings(); return true;
         }

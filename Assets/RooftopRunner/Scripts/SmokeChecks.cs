@@ -55,6 +55,11 @@ namespace RooftopRunner
             Check(game.TotalCoins == Mathf.Max(0, oldTotalCoins) && game.Coins == 0 && !game.TryCollectCoin(),
                 "Home loads the local coin balance and blocks pickups");
             var home = game.ui.home;
+            var roofMenu = home.GetComponent<MyRoof>();
+            home.safeContent.Find("My Roof").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Check(roofMenu && roofMenu.IsOpen, "My Roof opens from Home");
+            CheckRoofPurchases();
+            roofMenu.Close();
             var feedback = game.feedback;
             Check(feedback && feedback.running && feedback.jumpGrunt && feedback.landing && feedback.charge, "All sound clips assigned");
             feedback.SetSound(true); feedback.SetHaptics(true);
@@ -243,6 +248,27 @@ namespace RooftopRunner
             Check(game.atmosphere.NightAmount == 0, "Home resets atmosphere");
             game.StartRun(); game.runner.Freeze(); RestoreBest();
             Debug.Log("ROOFTOP_SMOKE_OK"); EditorApplication.Exit(0);
+        }
+        void CheckRoofPurchases()
+        {
+            string saved = PlayerPrefs.GetString(RoofInventory.Key, "");
+            try
+            {
+                var inventory = new RoofInventory();
+                Check(!inventory.Apply(0, 2) && !inventory.Owns(0), "Insufficient coins cannot purchase a lantern");
+                Check(inventory.Apply(0, 15) && inventory.Balance(15) == 12 && inventory.Placed(0), "Purchase debits once and places the item");
+                inventory = RoofInventory.Load();
+                Check(inventory.Owns(0) && inventory.Placed(0) && inventory.Balance(15) == 12, "Roof and balance reload together");
+                Check(inventory.Apply(1, 15) && inventory.Balance(15) == 0 && !inventory.Placed(0), "Replacing a lantern uses one lighting slot");
+                Check(inventory.Apply(0, 15) && inventory.Placed(0) && !inventory.Placed(1) && inventory.Balance(15) == 0, "Re-equipping an owned item is free");
+                Check(inventory.Apply(0, 15) && !inventory.Placed(0) && inventory.Owns(0), "Removing a decoration keeps ownership");
+            }
+            finally
+            {
+                if (saved.Length == 0) PlayerPrefs.DeleteKey(RoofInventory.Key);
+                else PlayerPrefs.SetString(RoofInventory.Key, saved);
+                PlayerPrefs.Save();
+            }
         }
         IEnumerator CheckCoinPickups(GameController game)
         {
