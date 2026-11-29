@@ -102,6 +102,6 @@ Run through gold coins on roofs or collect a coin trail in a charged jump across
 
 ## My Roof (0.5.0)
 
-Open My Roof beside Settings on the home screen. Choose a category, tap an item to preview it, then tap Buy & Place. Coins earned in previous versions count toward the balance. Home and My Roof show spendable coins, while the run HUD counts pickups for that run. Purchases and placements save immediately on the device. Place or remove owned items for free. Each of the five categories has one position on the terrace. Prices and stable item IDs are defined in RoofInventory.Catalog.
+Open My Roof beside Settings on the home screen. Choose a category, tap an item to preview it, then tap Buy & Place. Coins earned in previous versions count toward the balance. Home and My Roof show spendable coins, while the run HUD counts pickups for that run. Purchases and placements save immediately on the device. Place or remove owned items for free. Use the category arrows to browse three pages. Each of the thirteen categories has its own position on the terrace, so all eight new decorations can be displayed together. Prices and stable item IDs are defined in RoofInventory.Catalog.
 
 The terrace and eight painted item cutouts in Assets/RooftopRunner/Resources/MyRoof were created with the built-in image generator. The terrace prompt asked for an empty sunset roof inspired by the supplied demo with a pergola, stone floor, woven rug and skyline. The item prompt specified an isolated four-by-two atlas with two lanterns, two seats, two water tanks, a kite and a tabby cat.

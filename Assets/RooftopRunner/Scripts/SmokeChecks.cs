@@ -262,6 +262,15 @@ namespace RooftopRunner
                 Check(inventory.Apply(1, 15) && inventory.Balance(15) == 0 && !inventory.Placed(0), "Replacing a lantern uses one lighting slot");
                 Check(inventory.Apply(0, 15) && inventory.Placed(0) && !inventory.Placed(1) && inventory.Balance(15) == 0, "Re-equipping an owned item is free");
                 Check(inventory.Apply(0, 15) && !inventory.Placed(0) && inventory.Owns(0), "Removing a decoration keeps ownership");
+                int earned=15;
+                for(int id=8;id<RoofInventory.Catalog.Length;id++)
+                {
+                    earned+=RoofInventory.Catalog[id].price;
+                    Check(Resources.Load<Sprite>("MyRoof/"+RoofInventory.Catalog[id].name) && inventory.Apply(id,earned),"Buy "+RoofInventory.Catalog[id].name);
+                }
+                inventory=RoofInventory.Load();
+                for(int id=8;id<RoofInventory.Catalog.Length;id++)
+                    Check(inventory.Placed(id),"Saved placement for "+RoofInventory.Catalog[id].name);
             }
             finally
             {

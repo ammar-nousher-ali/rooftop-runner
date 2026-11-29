@@ -20,7 +20,15 @@ namespace RooftopRunner
             new RoofItem("Brass lantern", 0, 3), new RoofItem("Jade lantern", 0, 12),
             new RoofItem("Woven charpai", 1, 8), new RoofItem("Indigo sofa", 1, 18),
             new RoofItem("Blue water tank", 2, 10), new RoofItem("Copper cistern", 2, 22),
-            new RoofItem("Sunset kite", 3, 5), new RoofItem("Terrace tabby", 4, 15)
+            new RoofItem("Sunset kite", 3, 5), new RoofItem("Terrace tabby", 4, 15),
+            new RoofItem("Chai cups", 5, 4),
+            new RoofItem("Marigold planter", 6, 6),
+            new RoofItem("Woven rug", 7, 9),
+            new RoofItem("Chai kettle", 8, 12),
+            new RoofItem("Truck-art chest", 9, 16),
+            new RoofItem("Pigeon pair", 10, 18),
+            new RoofItem("String lights", 11, 22),
+            new RoofItem("Telescope", 12, 26)
         };
         [SerializeField] int spent, owned, placed;
         public static RoofInventory Load()
