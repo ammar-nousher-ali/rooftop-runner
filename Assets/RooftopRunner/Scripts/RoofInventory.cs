@@ -31,29 +31,60 @@ namespace RooftopRunner
             new RoofItem("Telescope", 12, 26)
         };
         [SerializeField] int spent, owned, placed;
+        // Original finishes keep the v0.6 bit masks. New finishes have independent ownership.
+        [SerializeField] int[] finishOwned = new int[3], finishPlaced = new int[3];
+        public const int FinishCount = 4;
+        public static int Price(int id, int finish) => Catalog[id].price + finish * 5;
+        public static int PaletteGroup(int id)
+        {
+            switch (Catalog[id].category)
+            {
+                case 1: case 3: case 6: case 7: case 9: case 11: return 1;
+                case 4: case 10: return 2;
+                default: return 0;
+            }
+        }
+        static readonly string[,] Finishes = {
+            { "Original", "Bronze", "Silver", "Gold" },
+            { "Original", "Jade", "Sapphire", "Crimson" },
+            { "Original", "Ginger", "Slate", "Cream" }
+        };
+        public static string FinishName(int id,int finish) => Finishes[PaletteGroup(id),finish];
         public static RoofInventory Load()
         {
             var data = PlayerPrefs.GetString(Key, "");
-            return string.IsNullOrEmpty(data) ? new RoofInventory() : JsonUtility.FromJson<RoofInventory>(data);
+            var inventory = new RoofInventory();
+            if (!string.IsNullOrEmpty(data)) JsonUtility.FromJsonOverwrite(data,inventory);
+            return inventory;
         }
         public int Balance(int earned) => Mathf.Max(0, earned - spent);
-        public bool Owns(int id) => (owned & (1 << id)) != 0;
-        public bool Placed(int id) => (placed & (1 << id)) != 0;
+        public bool Owns(int id,int finish=0) => ((finish==0 ? owned : finishOwned[finish-1]) & (1 << id)) != 0;
+        public bool Placed(int id,int finish=0) => ((finish==0 ? placed : finishPlaced[finish-1]) & (1 << id)) != 0;
 
-        public bool Apply(int id, int earned)
+        public bool Apply(int id, int earned, int finish=0)
         {
-            if (id < 0 || id >= Catalog.Length) return false;
+            if (id < 0 || id >= Catalog.Length || finish < 0 || finish >= FinishCount) return false;
             var item = Catalog[id];
-            if (!Owns(id))
+            if (!Owns(id,finish))
             {
-                if (Balance(earned) < item.price) return false;
-                spent += item.price;
-                owned |= 1 << id;
+                int price=Price(id,finish);
+                if (Balance(earned) < price) return false;
+                spent += price;
+                if (finish==0) owned |= 1 << id;
+                else finishOwned[finish-1] |= 1 << id;
             }
-            bool remove = Placed(id);
+            bool remove = Placed(id,finish);
             for (int i = 0; i < Catalog.Length; i++)
-                if (Catalog[i].category == item.category) placed &= ~(1 << i);
-            if (!remove) placed |= 1 << id;
+                if (Catalog[i].category == item.category)
+                {
+                    placed &= ~(1 << i);
+                    for(int f=0;f<finishPlaced.Length;f++) finishPlaced[f] &= ~(1 << i);
+                }
+            if (!remove)
+            {
+                if (finish==0) placed |= 1 << id;
+                else finishPlaced[finish-1] |= 1 << id;
+            }
             // Keep debit, ownership and placement together in one saved record.
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
             PlayerPrefs.Save();

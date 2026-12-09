@@ -271,6 +271,17 @@ namespace RooftopRunner
                 inventory=RoofInventory.Load();
                 for(int id=8;id<RoofInventory.Catalog.Length;id++)
                     Check(inventory.Placed(id),"Saved placement for "+RoofInventory.Catalog[id].name);
+                PlayerPrefs.SetString(RoofInventory.Key,"{\"spent\":3,\"owned\":1,\"placed\":1}");
+                inventory=RoofInventory.Load();
+                Check(inventory.Placed(0) && inventory.Balance(3)==0,"Legacy finish and debit load");
+                for(int id=0;id<RoofInventory.Catalog.Length;id++)
+                    for(int f=1;f<RoofInventory.FinishCount;f++)
+                    {
+                        Check(!inventory.Apply(id,3,f),"Reject unaffordable finish");
+                        Check(inventory.Apply(id,9999,f),"Buy "+RoofInventory.FinishName(id,f));
+                        inventory=RoofInventory.Load();
+                        Check(inventory.Owns(id,f) && inventory.Placed(id,f) && !inventory.Placed(id,f-1),"Finish survives reload and replaces previous placement");
+                    }
             }
             finally
             {

@@ -18,7 +18,40 @@ namespace RooftopRunner
         RectTransform overlay;
         Text balance, actionLabel;
         Button action;
-        int selected;
+        int selected, finish;
+        Text finishLabel;
+        readonly Material[,] finishes = new Material[3,4];
+        static readonly string[,] Palettes = {
+            {"3B211D B27044 F5C493","172234 9CAAB9 F6FAFF","432A12 DCA23B FFF0AD"},
+            {"102F30 258C75 BEE8B2","172842 3669A1 C1DCFF","391B32 B94758 F8C497"},
+            {"31201C C67A41 F9DCA4","192430 737F91 DDE3EB","514544 D1BBA0 FFF0D6"}
+        };
+        void BuildFinishes()
+        {
+            var shader=Resources.Load<Shader>("MyRoof/Finish");
+            for(int group=0;group<3;group++)
+                for(int f=1;f<RoofInventory.FinishCount;f++)
+                {
+                    var material=new Material(shader);
+                    var colors=Palettes[group,f-1].Split(' ');
+                    material.SetColor("_Shadow",Parse(colors[0]));
+                    material.SetColor("_Body",Parse(colors[1]));
+                    material.SetColor("_Light",Parse(colors[2]));
+                    material.SetFloat("_Polish",group==0 ? 1 : 0);
+                    finishes[group,f]=material;
+                }
+        }
+        static Color Parse(string hex)
+        {
+            ColorUtility.TryParseHtmlString("#"+hex,out var color);
+            return color;
+        }
+        void Display(Image image,int id,int f)
+        {
+            image.sprite=sprites[id];
+            image.material=finishes[RoofInventory.PaletteGroup(id),f];
+            image.enabled=true;
+        }
         Text pageLabel;
         const int PageSize = 5;
         bool preview;
@@ -40,6 +73,7 @@ namespace RooftopRunner
         public void Close() { if (overlay) overlay.gameObject.SetActive(false); }
         void Build()
         {
+            BuildFinishes();
             overlay = Box(safe,"My Roof terrace",0,0,1,1);
             var background = overlay.gameObject.AddComponent<Image>();
             background.sprite = Resources.Load<Sprite>("MyRoof/Terrace");
@@ -69,7 +103,9 @@ namespace RooftopRunner
             Label(panel,"Title",.055f,.86f,.62f,.98f,"MY ROOF",34);
             balance=Label(panel,"Coin balance",.62f,.87f,.96f,.98f,"",22);
             balance.color=Gold;
-            Label(panel,"Shop title",.04f,.77f,.96f,.85f,"ROOFTOP DECORATIONS",17);
+            MakeButton(panel,"Previous finish",.38f,.75f,.48f,.85f,"‹",22,Tile).onClick.AddListener(()=>ChangeFinish(-1));
+            finishLabel=Label(panel,"Finish",.48f,.75f,.85f,.85f,"",17);
+            MakeButton(panel,"Next finish",.85f,.75f,.955f,.85f,"›",22,Tile).onClick.AddListener(()=>ChangeFinish(1));
             for(int i=0;i<Categories.Length;i++)
             {
                 int category=i;
@@ -93,12 +129,18 @@ namespace RooftopRunner
             }
             action=MakeButton(panel,"Place item",.38f,.055f,.955f,.148f,"",19,Selected);
             actionLabel=action.GetComponentInChildren<Text>();
-            action.onClick.AddListener(()=>{game.Roof.Apply(selected,game.TotalCoins);preview=false;Refresh();});
+            action.onClick.AddListener(()=>{game.Roof.Apply(selected,game.TotalCoins,finish);preview=false;Refresh();});
             previewLabel=Label(overlay,"Preview caption",.46f,.025f,.76f,.085f,"",17);
             var exit=MakeButton(overlay,"Save and exit",.785f,.025f,.979f,.108f,"SAVE & EXIT",19,Ink);
             exit.onClick.AddListener(Close);
         }
         static int First(int category) => System.Array.FindIndex(RoofInventory.Catalog,item=>item.category==category);
+        void ChangeFinish(int step)
+        {
+            finish=(finish+step+RoofInventory.FinishCount)%RoofInventory.FinishCount;
+            preview=true;
+            Refresh();
+        }
         void TurnPage(int step)
         {
             int pages=(Categories.Length+PageSize-1)/PageSize;
@@ -109,7 +151,10 @@ namespace RooftopRunner
         {
             preview=false;
             selected=First(category);
-            for(int i=0;i<sprites.Length;i++) if(RoofInventory.Catalog[i].category==category && game.Roof.Placed(i)) selected=i;
+            finish=0;
+            for(int i=0;i<sprites.Length;i++) if(RoofInventory.Catalog[i].category==category)
+                for(int f=0;f<RoofInventory.FinishCount;f++)
+                    if(game.Roof.Placed(i,f)) { selected=i; finish=f; }
             Refresh();
         }
         void Refresh()
@@ -117,6 +162,8 @@ namespace RooftopRunner
             var inventory=game.Roof;
             int available=inventory.Balance(game.TotalCoins);
             var item=RoofInventory.Catalog[selected];
+            finishLabel.text=RoofInventory.FinishName(selected,finish);
+            int price=RoofInventory.Price(selected,finish);
             pageLabel.text=(item.category/PageSize+1)+"/"+((Categories.Length+PageSize-1)/PageSize);
             balance.text=available+" COINS";
             for(int i=0;i<tabs.Length;i++)
@@ -126,11 +173,12 @@ namespace RooftopRunner
                 placed[i].enabled=false;
             }
             for(int i=0;i<sprites.Length;i++)
-                if(inventory.Placed(i)) {var img=placed[RoofInventory.Catalog[i].category];img.sprite=sprites[i];img.enabled=true;}
+                for(int f=0;f<RoofInventory.FinishCount;f++)
+                    if(inventory.Placed(i,f)) Display(placed[RoofInventory.Catalog[i].category],i,f);
             // Preview the selected item before the explicit purchase or placement.
-            bool showingPreview=preview && !inventory.Placed(selected);
+            bool showingPreview=preview && !inventory.Placed(selected,finish);
             previewLabel.text=showingPreview ? "Preview  ·  "+item.name : "";
-            if(showingPreview) { placed[item.category].sprite=sprites[selected]; placed[item.category].enabled=true; }
+            if(showingPreview) Display(placed[item.category],selected,finish);
             for(int slot=0;slot<cards.Length;slot++)
             {
                 int id=First(item.category)+slot;
@@ -138,14 +186,14 @@ namespace RooftopRunner
                 cards[slot].gameObject.SetActive(exists);
                 if(!exists) continue;
                 cards[slot].GetComponent<Image>().color=id==selected ? Selected : Tile;
-                thumbs[slot].sprite=sprites[id]; names[slot].text=RoofInventory.Catalog[id].name;
-                prices[slot].text=inventory.Placed(id)?"PLACED":inventory.Owns(id)?"OWNED":RoofInventory.Catalog[id].price+" coins";
+                Display(thumbs[slot],id,finish); names[slot].text=RoofInventory.Catalog[id].name;
+                prices[slot].text=inventory.Placed(id,finish)?"PLACED":inventory.Owns(id,finish)?"OWNED":RoofInventory.Price(id,finish)+" coins";
             }
-            bool owned=inventory.Owns(selected);
-            action.interactable=owned || available>=item.price;
-            actionLabel.text=inventory.Placed(selected)?"REMOVE":owned?"PLACE ON ROOF":available>=item.price?"BUY & PLACE  ·  "+item.price:"NEED "+(item.price-available)+" MORE COINS";
+            bool owned=inventory.Owns(selected,finish);
+            action.interactable=owned || available>=price;
+            actionLabel.text=inventory.Placed(selected,finish)?"REMOVE":owned?"PLACE ON ROOF":available>=price?"BUY & PLACE  ·  "+price:"NEED "+(price-available)+" MORE COINS";
         }
-        void OnDestroy() { for(int i=0;i<8;i++) if(sprites[i]) Destroy(sprites[i]); }
+        void OnDestroy() { foreach(var material in finishes) if(material) Destroy(material); for(int i=0;i<8;i++) if(sprites[i]) Destroy(sprites[i]); }
         static RectTransform Box(Transform parent,string name,float x,float y,float right,float top)
         {
             var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();
