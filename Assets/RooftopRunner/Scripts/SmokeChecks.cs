@@ -10,8 +10,8 @@ namespace RooftopRunner
     {
         const string Flag = "RooftopRunner.Smoke";
         int oldBest;
-        bool hadBest, hadSound, hadHaptics;
-        int oldSound, oldHaptics;
+        bool hadBest, hadSound, hadHaptics, hadCharacter;
+        int oldSound, oldHaptics, oldCharacter;
         const string CoinPreference = "RooftopRunner.TotalCoins";
         bool capturedCoinPreference, hadCoinPreference;
         int oldTotalCoins;
@@ -48,6 +48,7 @@ namespace RooftopRunner
             hadBest = PlayerPrefs.HasKey("RooftopRunner.BestDistance"); oldBest = PlayerPrefs.GetInt("RooftopRunner.BestDistance", 0);
             hadSound = PlayerPrefs.HasKey("RooftopRunner.Sound"); oldSound = PlayerPrefs.GetInt("RooftopRunner.Sound", 1);
             hadHaptics = PlayerPrefs.HasKey("RooftopRunner.Haptics"); oldHaptics = PlayerPrefs.GetInt("RooftopRunner.Haptics", 1);
+            hadCharacter = PlayerPrefs.HasKey(CharacterCatalog.SelectionKey); oldCharacter = PlayerPrefs.GetInt(CharacterCatalog.SelectionKey, 0);
             yield return null;
             var game = FindFirstObjectByType<GameController>();
             Check(game && game.State == GameController.RunState.Start, "Start screen");
@@ -60,6 +61,29 @@ namespace RooftopRunner
             Check(roofMenu && roofMenu.IsOpen, "My Roof opens from Home");
             CheckRoofPurchases();
             roofMenu.Close();
+            var characterMenu = home.GetComponent<CharacterSelect>();
+            var runnerAnimator = game.runner.GetComponent<RunnerAnimator>();
+            home.safeContent.Find("Characters").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Check(characterMenu && characterMenu.IsOpen, "Select Character opens from Home");
+            characterMenu.Select(1);
+            CharacterCatalog.Reload();
+            Check(CharacterCatalog.Selected == 1 && runnerAnimator.ActiveCharacterId == 1, "Selecting Chai Courier updates runner and persists");
+            var chaiRun = Resources.Load<Texture2D>("Characters/ChaiCourier_Run");
+            var chaiUb = Resources.Load<Texture2D>("Characters/ChaiCourier_UpperBody");
+            var chaiJump = Resources.Load<Texture2D>("Characters/ChaiCourier_Jump");
+            Check(chaiRun && chaiRun.width == 1536 && chaiRun.height == 1024 && chaiUb && chaiUb.width == 1536 && chaiUb.height == 1024 && chaiJump && chaiJump.width == 298 && chaiJump.height == 312,
+                "Chai Courier textures keep exact NPOT pixel dimensions");
+            characterMenu.Select(2);
+            CharacterCatalog.Reload();
+            Check(CharacterCatalog.Selected == 2 && runnerAnimator.ActiveCharacterId == 2, "Selecting Night Watch updates runner and persists");
+            var nwRun = Resources.Load<Texture2D>("Characters/NightWatch_Run");
+            var nwUb = Resources.Load<Texture2D>("Characters/NightWatch_UpperBody");
+            var nwJump = Resources.Load<Texture2D>("Characters/NightWatch_Jump");
+            Check(nwRun && nwRun.width == 1536 && nwRun.height == 1024 && nwUb && nwUb.width == 1536 && nwUb.height == 1024 && nwJump && nwJump.width == 298 && nwJump.height == 312,
+                "Night Watch textures keep exact NPOT pixel dimensions");
+            characterMenu.Select(0);
+            characterMenu.Close();
+            Check(!characterMenu.IsOpen, "Select Character closes cleanly");
             var feedback = game.feedback;
             Check(feedback && feedback.running && feedback.jumpGrunt && feedback.landing && feedback.charge, "All sound clips assigned");
             feedback.SetSound(true); feedback.SetHaptics(true);
@@ -358,6 +382,8 @@ namespace RooftopRunner
             if (hadBest) PlayerPrefs.SetInt("RooftopRunner.BestDistance", oldBest); else PlayerPrefs.DeleteKey("RooftopRunner.BestDistance");
             if (hadSound) PlayerPrefs.SetInt("RooftopRunner.Sound", oldSound); else PlayerPrefs.DeleteKey("RooftopRunner.Sound");
             if (hadHaptics) PlayerPrefs.SetInt("RooftopRunner.Haptics", oldHaptics); else PlayerPrefs.DeleteKey("RooftopRunner.Haptics");
+            if (hadCharacter) PlayerPrefs.SetInt(CharacterCatalog.SelectionKey, oldCharacter); else PlayerPrefs.DeleteKey(CharacterCatalog.SelectionKey);
+            CharacterCatalog.Reload();
             RestoreCoinPreference();
             PlayerPrefs.Save();
         }

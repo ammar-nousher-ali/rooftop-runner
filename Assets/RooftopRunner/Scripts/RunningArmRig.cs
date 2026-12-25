@@ -13,19 +13,21 @@ namespace RooftopRunner
         readonly SpriteRenderer baseRenderer;
         readonly Material cutout, defaultMaterial;
 
-        public RunningArmRig(SpriteRenderer renderer, SunsetArt art)
+        public RunningArmRig(SpriteRenderer renderer, SunsetArt art, Sprite torsoSprite = null, Texture2D rigAtlas = null, Texture2D runSheetOverride = null)
         {
             baseRenderer = renderer;
             defaultMaterial = renderer.sharedMaterial;
             cutout = art.rigMaterial;
             root = Joint("Running upper body", renderer.transform, Vector2.zero);
             upperBody = Joint("Torso pivot", root, Vector2.zero);
-            var atlas = art.rigSheet;
+            var atlas = rigAtlas ? rigAtlas : art.rigSheet;
+            var activeTorso = torsoSprite ? torsoSprite : art.rigTorso;
+            var activeRun = runSheetOverride ? runSheetOverride : art.runSheet;
             var sleeve = Cut(atlas, 532, 10, 109, 65, 619, 36);
             var lower = Cut(atlas, 673, 10, 60, 53, 710, 23);
             var fist = Cut(atlas, 647, 43, 42, 46, 680, 51);
             int layer = renderer.sortingOrder;
-            Piece("Torso", upperBody, art.rigTorso, Vector2.zero, layer + 2);
+            Piece("Torso", upperBody, activeTorso, Vector2.zero, layer + 2);
             for (int side = 0; side < 2; side++)
             {
                 int order = side == 0 ? layer - 2 : layer + 4;
@@ -39,18 +41,19 @@ namespace RooftopRunner
             }
             for (int i = 0; i < legs.Length; i++)
             {
-                var rect = art.runRects[i];
+                float sx = activeRun.width / 1536f;
+                float ratio = activeRun.height / 1024f;
+                var rect = new Rect(art.runRects[i].x * sx, art.runRects[i].y * ratio, art.runRects[i].width * sx, art.runRects[i].height * ratio);
                 var pivot = art.runPivots[i] * rect.size;
-                float ratio = art.runSheet.height / 1024f;
                 rect.height = (i < 4 ? 238 : 261) * ratio;
                 float waist = rect.height;
                 // The raised knee in the push-off pose extends above the waistband.
                 bool raisedKnee = i % 4 == 3;
                 if (raisedKnee) rect.height += 40 * ratio;
-                legs[i] = Sprite.Create(art.runSheet, rect, pivot / rect.size, 100, 0, SpriteMeshType.FullRect);
+                legs[i] = Sprite.Create(activeRun, rect, pivot / rect.size, 100, 0, SpriteMeshType.FullRect);
                 if (raisedKnee)
                 {
-                    float split = 226 * ratio;
+                    float split = 226 * sx;
                     float width = rect.width;
                     var outline = new[] { Vector2.zero, new Vector2(split, 0), new Vector2(width, 0),
                         new Vector2(0, waist), new Vector2(split, waist), new Vector2(width, rect.height),

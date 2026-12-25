@@ -14,6 +14,7 @@ namespace RooftopRunner
         readonly Text[] names = new Text[2], prices = new Text[2];
         readonly Sprite[] sprites = new Sprite[RoofInventory.Catalog.Length];
         GameController game;
+        HomeScreen homeScreen;
         Transform safe;
         RectTransform overlay;
         Text balance, actionLabel;
@@ -59,7 +60,7 @@ namespace RooftopRunner
         public bool IsOpen => overlay && overlay.gameObject.activeSelf;
         public void Initialize(HomeScreen home)
         {
-            game = home.game; safe = home.safeContent;
+            homeScreen = home; game = home.game; safe = home.safeContent;
             var entry = MakeButton(safe,"My Roof",.705f,.90f,.839f,.97f,"MY ROOF",19,Selected);
             entry.transform.SetSiblingIndex(home.settings.transform.GetSiblingIndex());
             entry.onClick.AddListener(Open);
@@ -67,6 +68,7 @@ namespace RooftopRunner
         public void Open()
         {
             if (game.State != GameController.RunState.Start) return;
+            if (homeScreen) homeScreen.CloseOtherModals(this);
             if (!overlay) Build();
             overlay.gameObject.SetActive(true); SelectCategory(0);
         }

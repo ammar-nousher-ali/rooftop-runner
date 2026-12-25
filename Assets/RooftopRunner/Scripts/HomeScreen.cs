@@ -19,13 +19,14 @@ namespace RooftopRunner
         Vector2 lastSize;
         int displayedBest = -1, displayedTotalCoins = -1;
         MyRoof decorator;
+        CharacterSelect characterSelect;
         void Awake()
         {
             chargeMode = Mathf.Clamp(PlayerPrefs.GetInt("RooftopRunner.ChargeMode", 1), 0, 2);
             reducedMotion = PlayerPrefs.GetInt("RooftopRunner.ReducedMotion", 0) == 1;
             freeRun.onClick.AddListener(game.StartRun);
             chaseRun.interactable = false;
-            settings.onClick.AddListener(() => settingsPanel.SetActive(true));
+            settings.onClick.AddListener(() => { CloseOtherModals(null); settingsPanel.SetActive(true); });
             closeSettings.onClick.AddListener(CloseSettings);
             chargeSetting.onClick.AddListener(CycleCharge);
             motionSetting.onClick.AddListener(ToggleMotion);
@@ -33,11 +34,22 @@ namespace RooftopRunner
             if (hapticsSetting) hapticsSetting.onClick.AddListener(() => { game.feedback.SetHaptics(!game.feedback.HapticsEnabled); RefreshFeedbackLabels(); });
             decorator = gameObject.AddComponent<MyRoof>();
             decorator.Initialize(this);
+            characterSelect = gameObject.AddComponent<CharacterSelect>();
+            characterSelect.Initialize(this);
             ApplySettings(); RefreshFeedbackLabels();
+        }
+        public void CloseOtherModals(Component keep)
+        {
+            if (keep != decorator && decorator) decorator.Close();
+            if (keep != characterSelect && characterSelect) characterSelect.Close();
+            if (keep != null && settingsPanel) settingsPanel.SetActive(false);
         }
         void OnEnable()
         {
-            settingsPanel.SetActive(false); if (decorator) decorator.Close(); ApplySafeArea();
+            settingsPanel.SetActive(false);
+            if (decorator) decorator.Close();
+            if (characterSelect) characterSelect.Close();
+            ApplySafeArea();
         }
         void Update()
         {
@@ -58,6 +70,7 @@ namespace RooftopRunner
         }
         public bool CloseSettingsIfOpen()
         {
+            if (characterSelect && characterSelect.IsOpen) { characterSelect.Close(); return true; }
             if (decorator && decorator.IsOpen) { decorator.Close(); return true; }
             if (!settingsPanel.activeSelf) return false;
             CloseSettings(); return true;
