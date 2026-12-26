@@ -15,13 +15,14 @@ namespace RooftopRunner
         public float RunPhase { get; private set; }
         public int ActiveCharacterId { get; private set; }
         public float ScarfWindTime { get; private set; }
+        public LandingDust Dust { get; private set; }
         [Range(0, 55)] public float armSwingDegrees = 37;
         [Range(0, .08f)] public float scarfWaveAmplitude = .044f;
         RunningArmRig armRig;
         Runner runner;
         Rigidbody2D body;
-        float landing, compression, smoothedLift;
-        bool wasGrounded;
+        float landing, compression, smoothedLift, airborne;
+        bool wasGrounded, touchedRoof;
         Vector3 originalScale;
         Sprite[] activeRunFrames;
         Sprite activeJumpSprite, activeFallSprite;
@@ -39,6 +40,7 @@ namespace RooftopRunner
             // New run cells share one origin and scale; retain the original jump artwork.
             float scale = standingHeight / art.Frames[0].bounds.size.y;
             originalScale = Vector3.one * scale;
+            Dust = GetComponent<LandingDust>() ?? gameObject.AddComponent<LandingDust>();
             ApplyCharacter(CharacterCatalog.Selected);
         }
 
@@ -127,13 +129,31 @@ namespace RooftopRunner
         }
 
         public void ResetCycle()
-        { RunPhase = 0; landing = compression = smoothedLift = 0; wasGrounded = false; }
+        {
+            RunPhase = 0; landing = compression = smoothedLift = airborne = 0;
+            wasGrounded = touchedRoof = false;
+            if (Dust) Dust.Clear();
+        }
 
         void LateUpdate()
         {
             if (Time.timeScale == 0) return;
             bool grounded = runner.Grounded;
-            if (grounded && !wasGrounded) landing = .12f;
+            if (grounded)
+            {
+                if (!wasGrounded)
+                {
+                    landing = .12f;
+                    if (runner.Active && touchedRoof && airborne > .10f && Dust)
+                        Dust.EmitLanding(new Vector2(transform.position.x, transform.position.y - 0.64f), body.linearVelocity.x);
+                }
+                touchedRoof = true;
+                airborne = 0f;
+            }
+            else if (runner.Active)
+            {
+                airborne += Time.deltaTime;
+            }
             wasGrounded = grounded;
             landing = Mathf.Max(0, landing - Time.deltaTime);
             var frames = activeRunFrames ?? art.RunFrames;

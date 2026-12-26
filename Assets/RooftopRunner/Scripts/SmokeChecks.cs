@@ -272,7 +272,9 @@ namespace RooftopRunner
             Check(game.Distance >= 300 && jumps >= 10, "Physics-driven runner traverses 300 m with at least ten charged jumps");
             Check(collectedInFlight, "An airborne runner reaches a generated jump-path coin during normal traversal");
             Check(feedback.LandingCount >= 10, "Repeated real jumps emit landing feedback");
+            Check(animation.Dust && animation.Dust.BurstCount >= 10, "Repeated real jumps trigger landing dust puffs around shoes");
             game.StartRun(); game.runner.Freeze();
+            Check(animation.Dust.ActivePuffs == 0, "Restart clears active landing dust puffs");
             Check(game.atmosphere && game.atmosphere.NightAmount == 0, "Restart resets atmosphere to sunset");
             game.runner.transform.position = new Vector3(450, .8f, 0); game.followCamera.Snap();
             yield return null; yield return null;
