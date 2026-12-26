@@ -18,10 +18,10 @@ namespace RooftopRunner
         Transform safe;
         RectTransform overlay;
         readonly List<Sprite> ownedSprites = new List<Sprite>();
-        readonly Image[] cardBackgrounds = new Image[3];
-        readonly Outline[] cardBorders = new Outline[3];
-        readonly Text[] badgeLabels = new Text[3];
-        readonly Image[] badgeFills = new Image[3];
+        readonly Image[] cardBackgrounds = new Image[CharacterCatalog.Profiles.Length];
+        readonly Outline[] cardBorders = new Outline[CharacterCatalog.Profiles.Length];
+        readonly Text[] badgeLabels = new Text[CharacterCatalog.Profiles.Length];
+        readonly Image[] badgeFills = new Image[CharacterCatalog.Profiles.Length];
         public bool IsOpen => overlay && overlay.gameObject.activeSelf;
 
         public void Initialize(HomeScreen screen)
@@ -69,7 +69,7 @@ namespace RooftopRunner
             Label(panel, "Subtitle", .05f, .78f, .95f, .85f, "Cosmetic outfits — all unlocked and ready to run", 17, new Color(1f, .88f, .68f));
 
             var profiles = CharacterCatalog.Profiles;
-            float left = .04f, right = .96f, gap = .025f;
+            float left = .03f, right = .97f, gap = .018f;
             float cardW = (right - left - gap * (profiles.Length - 1)) / profiles.Length;
 
             for (int i = 0; i < profiles.Length; i++)

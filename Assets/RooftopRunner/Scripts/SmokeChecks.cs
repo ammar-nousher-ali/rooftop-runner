@@ -81,6 +81,14 @@ namespace RooftopRunner
             var nwJump = Resources.Load<Texture2D>("Characters/NightWatch_Jump");
             Check(nwRun && nwRun.width == 1536 && nwRun.height == 1024 && nwUb && nwUb.width == 1536 && nwUb.height == 1024 && nwJump && nwJump.width == 298 && nwJump.height == 312,
                 "Night Watch textures keep exact NPOT pixel dimensions");
+            characterMenu.Select(3);
+            CharacterCatalog.Reload();
+            Check(CharacterCatalog.Selected == 3 && runnerAnimator.ActiveCharacterId == 3, "Selecting Shadow Shinobi updates runner and persists");
+            var ninjaRun = Resources.Load<Texture2D>("Characters/ShadowShinobi_Run");
+            var ninjaUb = Resources.Load<Texture2D>("Characters/ShadowShinobi_UpperBody");
+            var ninjaJump = Resources.Load<Texture2D>("Characters/ShadowShinobi_Jump");
+            Check(ninjaRun && ninjaRun.width == 1536 && ninjaRun.height == 1024 && ninjaUb && ninjaUb.width == 1536 && ninjaUb.height == 1024 && ninjaJump && ninjaJump.width == 298 && ninjaJump.height == 312,
+                "Shadow Shinobi textures keep exact NPOT pixel dimensions");
             characterMenu.Select(0);
             characterMenu.Close();
             Check(!characterMenu.IsOpen, "Select Character closes cleanly");
