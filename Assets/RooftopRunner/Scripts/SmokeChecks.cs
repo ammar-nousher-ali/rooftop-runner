@@ -124,7 +124,11 @@ namespace RooftopRunner
             Check(game.runner.Grounded, "Runner lands on initial roof");
             var animation = game.runner.GetComponent<RunnerAnimator>();
             Check(animation && animation.art && animation.illustration.sprite, "Animated runner artwork is assigned and rendered");
-            Check(game.rooftops.transform.GetChild(0).GetComponent<RooftopDress>() && game.rooftops.transform.GetChild(0).childCount >= 2, "Painted rooftops and props instantiated");
+            var firstRoof = game.rooftops.transform.GetChild(0);
+            var facadeRoot = firstRoof.Find("Painted facade");
+            Check(firstRoof.GetComponent<RooftopDress>() && facadeRoot && facadeRoot.childCount > 0, "Painted rooftops instantiated without rooftop props");
+            foreach (Transform child in facadeRoot)
+                Check(!child.name.StartsWith("Prop "), "No miscellaneous rooftop props placed on roofs");
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 yield return Capture(game, "/tmp/rooftop-game.png");
