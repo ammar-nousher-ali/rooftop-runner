@@ -122,8 +122,12 @@ namespace RooftopRunner
             }
             game.ui.home.freeRun.onClick.Invoke(); yield return new WaitForSeconds(0.2f);
             Check(game.runner.Grounded, "Runner lands on initial roof");
+            yield return null;
             var animation = game.runner.GetComponent<RunnerAnimator>();
             Check(animation && animation.art && animation.illustration.sprite, "Animated runner artwork is assigned and rendered");
+            var backdrop = FindFirstObjectByType<CityBackdrop>();
+            Check(backdrop && backdrop.transform.Find("Painted sunset sky") && !backdrop.transform.Find("Distant city") && !backdrop.transform.Find("Near city"),
+                "Sunset sky active without mosque/minaret skyline layers");
             var firstRoof = game.rooftops.transform.GetChild(0);
             var facadeRoot = firstRoof.Find("Painted facade");
             Check(firstRoof.GetComponent<RooftopDress>() && facadeRoot && facadeRoot.childCount > 0, "Painted rooftops instantiated without rooftop props");
