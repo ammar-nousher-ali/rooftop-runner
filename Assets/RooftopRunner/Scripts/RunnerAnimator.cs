@@ -14,16 +14,23 @@ namespace RooftopRunner
         public int CurrentRunFrame { get; private set; }
         public float RunPhase { get; private set; }
         public int ActiveCharacterId { get; private set; }
+        public float ScarfWindTime { get; private set; }
         [Range(0, 55)] public float armSwingDegrees = 37;
+        [Range(0, .08f)] public float scarfWaveAmplitude = .044f;
         RunningArmRig armRig;
         Runner runner;
         Rigidbody2D body;
-        float landing, compression;
+        float landing, compression, smoothedLift;
         bool wasGrounded;
         Vector3 originalScale;
         Sprite[] activeRunFrames;
         Sprite activeJumpSprite, activeFallSprite;
         readonly List<Sprite> ownedCharacterSprites = new List<Sprite>();
+        MaterialPropertyBlock airWindBlock;
+        static readonly int ScarfUvRectId = Shader.PropertyToID("_ScarfUvRect");
+        static readonly int ScarfRegionId = Shader.PropertyToID("_ScarfRegion");
+        static readonly int WindParamsId = Shader.PropertyToID("_WindParams");
+        static readonly int SoftAlphaId = Shader.PropertyToID("_SoftAlpha");
 
         void Start()
         {
@@ -120,7 +127,7 @@ namespace RooftopRunner
         }
 
         public void ResetCycle()
-        { RunPhase = 0; landing = compression = 0; wasGrounded = false; }
+        { RunPhase = 0; landing = compression = smoothedLift = 0; wasGrounded = false; }
 
         void LateUpdate()
         {
@@ -134,16 +141,40 @@ namespace RooftopRunner
             if (runner.Active && grounded)
                 RunPhase = Mathf.Repeat(RunPhase + Mathf.Abs(body.linearVelocity.x) * Time.deltaTime / strideLength, 1);
             CurrentRunFrame = Mathf.FloorToInt(RunPhase * (hasRunCycle ? 8 : 4));
-            if (!runner.Active || grounded)
+
+            float windRate = !runner.Active ? 0.45f : (grounded ? Mathf.Clamp(Mathf.Abs(body.linearVelocity.x) / 6.5f, 0.7f, 1.5f) : 1.25f);
+            ScarfWindTime += Time.deltaTime * windRate;
+            float targetLift = !runner.Active || grounded ? 0f : Mathf.Clamp(body.linearVelocity.y * 0.0045f, -0.032f, 0.032f);
+            smoothedLift = Mathf.Lerp(smoothedLift, targetLift, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            float amp = scarfWaveAmplitude * (!runner.Active ? 0.55f : 1f);
+
+            bool showGrounded = !runner.Active || grounded;
+            bool rising = body.linearVelocity.y > .2f;
+            if (showGrounded)
                 illustration.sprite = hasRunCycle ? frames[CurrentRunFrame] : art.Frames[CurrentRunFrame];
-            else illustration.sprite = body.linearVelocity.y > .2f
+            else illustration.sprite = rising
                 ? (activeJumpSprite ? activeJumpSprite : art.Frames[5])
                 : (activeFallSprite ? activeFallSprite : art.Frames[6]);
-            armRig?.Show(!runner.Active || grounded, RunPhase, CurrentRunFrame, armSwingDegrees);
+
+            armRig?.Show(showGrounded, RunPhase, CurrentRunFrame, armSwingDegrees, ScarfWindTime, amp, smoothedLift);
+            if (!showGrounded && art.rigMaterial && illustration.sprite)
+            {
+                illustration.sharedMaterial = art.rigMaterial;
+                if (airWindBlock == null) airWindBlock = new MaterialPropertyBlock();
+                var sprite = illustration.sprite;
+                var tex = sprite.texture;
+                var tr = sprite.textureRect;
+                illustration.GetPropertyBlock(airWindBlock);
+                airWindBlock.SetVector(ScarfUvRectId, new Vector4(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height));
+                airWindBlock.SetVector(ScarfRegionId, rising ? new Vector4(0.50f, 0.48f, 0.63f, 0.06f) : new Vector4(0.48f, 0.46f, 0.69f, 0.06f));
+                airWindBlock.SetVector(WindParamsId, new Vector4(ScarfWindTime, smoothedLift, amp * 0.85f, 1f));
+                airWindBlock.SetFloat(SoftAlphaId, 1f);
+                illustration.SetPropertyBlock(airWindBlock);
+            }
             // Keep the feet cycling during charge and landing; ease a small body compression.
             float target = grounded && runner.Active ? (runner.Charging ? runner.Charge * chargeCrouch : 0) + landing * .45f : 0;
             compression = Mathf.Lerp(compression, target, 1 - Mathf.Exp(-18 * Time.deltaTime));
-            float scale = hasRunCycle && (!runner.Active || grounded)
+            float scale = hasRunCycle && showGrounded
                 ? standingHeight / art.runReferenceHeight : originalScale.x;
             illustration.transform.localScale = new Vector3(scale, scale * (1 - compression), scale);
             illustration.color = runner.Charging ? Color.Lerp(Color.white, new Color(1, .92f, .78f), runner.Charge * .25f) : Color.white;

@@ -10,8 +10,13 @@ namespace RooftopRunner
         readonly Transform[] shoulders = new Transform[2], elbows = new Transform[2], wrists = new Transform[2];
         readonly Sprite[] legs = new Sprite[8];
         readonly List<Sprite> owned = new List<Sprite>();
-        readonly SpriteRenderer baseRenderer;
+        readonly SpriteRenderer baseRenderer, torsoRenderer;
         readonly Material cutout, defaultMaterial;
+        readonly MaterialPropertyBlock torsoWindBlock = new MaterialPropertyBlock();
+        static readonly int ScarfUvRectId = Shader.PropertyToID("_ScarfUvRect");
+        static readonly int ScarfRegionId = Shader.PropertyToID("_ScarfRegion");
+        static readonly int WindParamsId = Shader.PropertyToID("_WindParams");
+        static readonly int SoftAlphaId = Shader.PropertyToID("_SoftAlpha");
 
         public RunningArmRig(SpriteRenderer renderer, SunsetArt art, Sprite torsoSprite = null, Texture2D rigAtlas = null, Texture2D runSheetOverride = null)
         {
@@ -27,7 +32,7 @@ namespace RooftopRunner
             var lower = Cut(atlas, 673, 10, 60, 53, 710, 23);
             var fist = Cut(atlas, 647, 43, 42, 46, 680, 51);
             int layer = renderer.sortingOrder;
-            Piece("Torso", upperBody, activeTorso, Vector2.zero, layer + 2);
+            torsoRenderer = Piece("Torso", upperBody, activeTorso, Vector2.zero, layer + 2);
             for (int side = 0; side < 2; side++)
             {
                 int order = side == 0 ? layer - 2 : layer + 4;
@@ -87,12 +92,22 @@ namespace RooftopRunner
             piece.sortingOrder = order;
             return piece;
         }
-        public void Show(bool show, float phase, int frame, float swing)
+        public void Show(bool show, float phase, int frame, float swing, float windTime, float windAmp, float windLift)
         {
             root.gameObject.SetActive(show);
             baseRenderer.sharedMaterial = show ? cutout : defaultMaterial;
             if (!show) return;
+            baseRenderer.SetPropertyBlock(null);
             baseRenderer.sprite = legs[frame];
+            if (torsoRenderer)
+            {
+                torsoRenderer.GetPropertyBlock(torsoWindBlock);
+                torsoWindBlock.SetVector(ScarfUvRectId, new Vector4(0f, 0f, 1f, 1f));
+                torsoWindBlock.SetVector(ScarfRegionId, new Vector4(0.54f, 0.46f, 0.50f, 0.14f));
+                torsoWindBlock.SetVector(WindParamsId, new Vector4(windTime, windLift, windAmp, 1f));
+                torsoWindBlock.SetFloat(SoftAlphaId, 0f);
+                torsoRenderer.SetPropertyBlock(torsoWindBlock);
+            }
             float angle = phase * 2 * Mathf.PI;
             upperBody.localPosition = new Vector2(0, 2.13f + .035f * Mathf.Cos(2 * angle));
             for (int side = 0; side < 2; side++)

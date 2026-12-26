@@ -137,9 +137,11 @@ namespace RooftopRunner
             game.BeginCharge(); yield return new WaitForSeconds(.08f);
             Check(animation.art.RunFrames.Length == 8, "Eight-frame running cycle loaded");
             float phaseBeforeCharge = animation.RunPhase;
+            float windBeforeCharge = animation.ScarfWindTime;
             int frameBeforeCharge = animation.CurrentRunFrame;
             yield return new WaitForSeconds(.09f);
             Check(animation.CurrentRunFrame != frameBeforeCharge, "Legs keep cycling while charging");
+            Check(animation.ScarfWindTime > windBeforeCharge, "Scarf wind animation advances while running");
             float phaseBeforeSpeed = animation.RunPhase;
             float originalSpeed = game.runner.speed;
             game.runner.speed *= .5f;
@@ -156,8 +158,10 @@ namespace RooftopRunner
             yield return null;
             Check(!feedback.ChargePlaying, "Release stops charge tone");
             game.Pause(); Vector2 pausedPosition = game.runner.GetComponent<Rigidbody2D>().position;
+            float pausedWind = animation.ScarfWindTime;
             yield return new WaitForSecondsRealtime(0.15f);
             Check(game.State == GameController.RunState.Paused && game.runner.GetComponent<Rigidbody2D>().position == pausedPosition && Time.timeScale == 0, "Pause freezes simulation");
+            Check(Mathf.Approximately(animation.ScarfWindTime, pausedWind), "Pause freezes scarf wind animation");
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 yield return Capture(game, "/tmp/rooftop-pause-wide.png", 1600, 720, true);
             game.ui.homeButton.onClick.Invoke();
