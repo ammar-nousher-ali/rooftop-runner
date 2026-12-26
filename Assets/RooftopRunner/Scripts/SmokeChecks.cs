@@ -89,6 +89,9 @@ namespace RooftopRunner
             var ninjaJump = Resources.Load<Texture2D>("Characters/ShadowShinobi_Jump");
             Check(ninjaRun && ninjaRun.width == 1536 && ninjaRun.height == 1024 && ninjaUb && ninjaUb.width == 1536 && ninjaUb.height == 1024 && ninjaJump && ninjaJump.width == 298 && ninjaJump.height == 312,
                 "Shadow Shinobi textures keep exact NPOT pixel dimensions");
+            Check(Resources.Load<Texture2D>("Characters/SunsetRunner_Portrait") && Resources.Load<Texture2D>("Characters/ChaiCourier_Portrait")
+                && Resources.Load<Texture2D>("Characters/NightWatch_Portrait") && Resources.Load<Texture2D>("Characters/ShadowShinobi_Portrait"),
+                "All four full-body character portraits loaded");
             characterMenu.Select(0);
             characterMenu.Close();
             Check(!characterMenu.IsOpen, "Select Character closes cleanly");

@@ -93,20 +93,20 @@ namespace RooftopRunner
                 cardBackgrounds[i] = bg;
                 cardBorders[i] = border;
 
-                // Subtle colored portrait backdrop
-                var stage = Box(cardRect, "Portrait stage", .06f, .36f, .94f, .94f);
+                // Subtle colored portrait backdrop (tall frame for full-body character!)
+                var stage = Box(cardRect, "Portrait stage", .05f, .33f, .95f, .95f);
                 var stageBg = stage.gameObject.AddComponent<Image>();
                 stageBg.color = Color.Lerp(new Color(.08f, .07f, .14f, .95f), profile.accent, .28f);
                 stageBg.raycastTarget = false;
 
-                var portraitRect = Box(stage, "Portrait", .04f, .04f, .96f, .96f);
+                var portraitRect = Box(stage, "Portrait", .03f, .03f, .97f, .97f);
                 var portrait = portraitRect.gameObject.AddComponent<Image>();
                 portrait.sprite = LoadPortrait(profile);
                 portrait.preserveAspect = true;
                 portrait.raycastTarget = false;
 
-                Label(cardRect, "Name", .06f, .24f, .94f, .34f, profile.name, 22, Cream);
-                Label(cardRect, "Tagline", .06f, .15f, .94f, .24f, profile.subtitle, 14, new Color(.92f, .86f, .78f));
+                Label(cardRect, "Name", .06f, .225f, .94f, .32f, profile.name, 22, Cream);
+                Label(cardRect, "Tagline", .06f, .14f, .94f, .225f, profile.subtitle, 14, new Color(.92f, .86f, .78f));
 
                 var badge = Box(cardRect, "Status", .18f, .035f, .82f, .13f);
                 badgeFills[i] = badge.gameObject.AddComponent<Image>();
@@ -120,21 +120,25 @@ namespace RooftopRunner
 
         Sprite LoadPortrait(CharacterProfile profile)
         {
+            string portraitKey = string.IsNullOrEmpty(profile.key) ? "SunsetRunner" : profile.key;
+            var fullTex = Resources.Load<Texture2D>("Characters/" + portraitKey + "_Portrait");
+            if (fullTex)
+            {
+                var sprite = Sprite.Create(fullTex, new Rect(0, 0, fullTex.width, fullTex.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+                ownedSprites.Add(sprite);
+                return sprite;
+            }
             if (string.IsNullOrEmpty(profile.key))
             {
                 var animator = game && game.runner ? game.runner.GetComponent<RunnerAnimator>() : null;
-                if (animator && animator.art)
-                {
-                    if (animator.art.rigTorso) return animator.art.rigTorso;
-                    if (animator.art.Frames.Length > 0) return animator.art.Frames[0];
-                }
+                if (animator && animator.art && animator.art.Frames.Length > 0) return animator.art.Frames[0];
                 return null;
             }
-            var tex = Resources.Load<Texture2D>("Characters/" + profile.key + "_UpperBody");
-            if (!tex) return null;
-            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
-            ownedSprites.Add(sprite);
-            return sprite;
+            var fallbackTex = Resources.Load<Texture2D>("Characters/" + profile.key + "_UpperBody");
+            if (!fallbackTex) return null;
+            var fallback = Sprite.Create(fallbackTex, new Rect(0, 0, fallbackTex.width, fallbackTex.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            ownedSprites.Add(fallback);
+            return fallback;
         }
 
         public void Select(int id)
